@@ -1,4 +1,4 @@
-const CACHE_NAME = 'venpro-v2';
+const CACHE_NAME = 'venpro-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -10,17 +10,31 @@ self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(ASSETS_TO_CACHE);
+      // Intentamos cachear los archivos esenciales
+      return Promise.allSettled(
+        ASSETS_TO_CACHE.map(url => cache.add(url))
+      );
     })
   );
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    Promise.all([
+      clients.claim(),
+      // Limpiar versiones anteriores de la caché para evitar que la app se quede "pegada"
+      caches.keys().then(cacheNames => {
+        return Promise.all(
+          cacheNames.filter(name => name !== CACHE_NAME)
+            .map(name => caches.delete(name))
+        );
+      })
+    ])
+  );
 });
 
 self.addEventListener('fetch', event => {
-  // Solo cachear peticiones GET del mismo origen para evitar problemas con APIs externas
+  // Solo interceptar peticiones GET del mismo dominio
   if (event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) {
     return;
   }
