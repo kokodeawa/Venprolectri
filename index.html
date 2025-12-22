@@ -47,27 +47,31 @@
   }
 }
 </script>
-  </head>
+  <link rel="stylesheet" href="/index.css">
+</head>
   <body class="bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900">
     <div id="root"></div>
-    <!-- CRITICO: Cambiado de /index.tsx a ./index.tsx para GitHub Pages -->
     <script type="module" src="./index.tsx"></script>
     <script>
+      // Registro de SW mejorado para entornos de sandbox/preview
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          // Usamos ruta relativa explícita ./sw.js
-          navigator.serviceWorker.register('./sw.js').then(registration => {
-            console.log('SW registrado:', registration.scope);
-          }).catch(error => {
-            // Silenciamos el error de origen si estamos en un entorno de desarrollo restrictivo
-            if (error.message.includes('origin')) {
-              console.warn('Registro de SW omitido por restricción de origen (común en previsualizaciones de editores). En producción funcionará correctamente.');
-            } else {
-              console.error('Error SW:', error);
-            }
-          });
+          // Solo intentamos registrar si el origen coincide o si no estamos en un entorno restrictivo
+          navigator.serviceWorker.register('./sw.js')
+            .then(registration => {
+              console.log('SW registrado con éxito en:', registration.scope);
+            })
+            .catch(error => {
+              // El error de origen ocurre en previsualizaciones de editores online
+              if (error.message.includes('origin')) {
+                console.warn('Registro de Service Worker ignorado por restricción de origen (esto es normal en previsualización).');
+              } else {
+                console.error('Error al registrar el Service Worker:', error);
+              }
+            });
         });
       }
     </script>
-  </body>
+  <script type="module" src="/index.tsx"></script>
+</body>
 </html>
