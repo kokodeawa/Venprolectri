@@ -60,6 +60,29 @@ const App: React.FC = () => {
   const [showFabs, setShowFabs] = useState(true);
   const lastScrollY = useRef(0);
   const dataLoaded = useRef(false);
+
+  // PWA Install Prompt State
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        console.log('App instalada');
+      }
+      setDeferredPrompt(null);
+    }
+  };
   
   useEffect(() => {
     setWarehouses(initialWarehouses);
@@ -70,63 +93,70 @@ const App: React.FC = () => {
     dataLoaded.current = true;
   }, []);
   
-  // Check for due planned items on app load
+  // Lógica de automatización para Artículos Planificados
   useEffect(() => {
-    if (!dataLoaded.current) return;
+    if (!dataLoaded.current || plannedItems.length === 0) return;
     
-    // This effect runs on mount to check for any planned items that are due.
-    // In a real-world application with a backend, this logic would be handled
-    // by a scheduled job (cron job) on the server to ensure reliability.
-    const checkPlannedItems = () => {
-        const todayString = new Date().toISOString().split('T')[0];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-        setPlannedItems(prevPlanned => {
-            const dueItems = prevPlanned.filter(p => p.targetDate <= todayString);
-            if (dueItems.length === 0) return prevPlanned;
+    const dueItems = plannedItems.filter(p => {
+        const target = new Date(p.targetDate);
+        target.setHours(0, 0, 0, 0);
+        return target <= today;
+    });
 
-            setItems(prevItems => {
-                let updatedItems = [...prevItems];
-                let newHistoryEntries: HistoryEntry[] = [];
+    if (dueItems.length > 0) {
+        setItems(prevItems => {
+            let updatedItems = [...prevItems];
+            let newHistoryEntries: HistoryEntry[] = [];
 
-                dueItems.forEach(dueItem => {
-                    const existingItemIndex = updatedItems.findIndex(
-                        i => i.name.toLowerCase() === dueItem.name.toLowerCase() && i.warehouseId === dueItem.warehouseId
-                    );
-                    const warehouseName = warehouses.find(w => w.id === dueItem.warehouseId)?.name || 'Desconocida';
+            dueItems.forEach(dueItem => {
+                const existingItemIndex = updatedItems.findIndex(
+                    i => i.name.toLowerCase() === dueItem.name.toLowerCase() && i.warehouseId === dueItem.warehouseId
+                );
+                const warehouseName = warehouses.find(w => w.id === dueItem.warehouseId)?.name || 'Desconocida';
 
-                    if (existingItemIndex > -1) {
-                        const existingItem = updatedItems[existingItemIndex];
-                        const updatedItem = {
-                            ...existingItem,
-                            quantity: existingItem.quantity + dueItem.quantity,
-                            cost: dueItem.cost ?? existingItem.cost,
-                            description: dueItem.description,
-                        };
-                        updatedItems[existingItemIndex] = updatedItem;
-                        newHistoryEntries.push({ id: `h${Date.now()}-${dueItem.id}`, type: 'planned', itemName: updatedItem.name, warehouseName, timestamp: new Date(), quantityChange: dueItem.quantity });
-                    } else {
-                        const newItem: InventoryItem = {
-                            id: `i${Date.now()}-${dueItem.id}`, name: dueItem.name, description: dueItem.description, quantity: dueItem.quantity, cost: dueItem.cost, warehouseId: dueItem.warehouseId,
-                        };
-                        updatedItems.push(newItem);
-                        newHistoryEntries.push({ id: `h${Date.now()}-${dueItem.id}`, type: 'planned', itemName: newItem.name, warehouseName, timestamp: new Date(), quantityChange: dueItem.quantity });
-                    }
+                if (existingItemIndex > -1) {
+                    updatedItems[existingItemIndex] = {
+                        ...updatedItems[existingItemIndex],
+                        quantity: updatedItems[existingItemIndex].quantity + dueItem.quantity,
+                        cost: dueItem.cost ?? updatedItems[existingItemIndex].cost
+                    };
+                } else {
+                    updatedItems.push({
+                        id: `i-${Date.now()}-${Math.random()}`,
+                        name: dueItem.name,
+                        description: dueItem.description,
+                        quantity: dueItem.quantity,
+                        cost: dueItem.cost,
+                        warehouseId: dueItem.warehouseId
+                    });
+                }
+
+                newHistoryEntries.push({
+                    id: `h-${Date.now()}-${dueItem.id}`,
+                    type: 'planned',
+                    itemName: dueItem.name,
+                    warehouseName,
+                    timestamp: new Date(),
+                    quantityChange: dueItem.quantity
                 });
-                setHistory(prevHistory => [...newHistoryEntries, ...prevHistory]);
-                return updatedItems;
             });
-            
-            return prevPlanned.filter(p => p.targetDate > todayString);
+
+            setHistory(prevH => [...newHistoryEntries, ...prevH]);
+            return updatedItems;
         });
-    };
-    checkPlannedItems();
-  }, []);
+
+        // Eliminar los artículos ya procesados de la lista de planificados
+        setPlannedItems(prevPlanned => prevPlanned.filter(p => !dueItems.some(due => due.id === p.id)));
+    }
+  }, [plannedItems, warehouses]);
 
 
   useEffect(() => {
     const handleScroll = () => {
         const currentScrollY = window.scrollY;
-        // Hide if scrolling down and past a certain point, show if scrolling up
         if (currentScrollY > lastScrollY.current && currentScrollY > 100) {
             setShowFabs(false);
         } else {
@@ -189,11 +219,9 @@ const App: React.FC = () => {
   const handleConfirmDelete = (item: InventoryItem, quantityToDelete: number) => {
     const newQuantity = item.quantity - quantityToDelete;
     if (newQuantity <= 0) {
-      // Remove the item completely
       addHistoryEntry('deleted', { ...item, quantity: 0 }, -item.quantity);
       setItems(items.filter(i => i.id !== item.id));
     } else {
-      // Just update the quantity
       const updatedItem = { ...item, quantity: newQuantity };
       setItems(items.map(i => i.id === item.id ? updatedItem : i));
       addHistoryEntry('deleted', updatedItem, -quantityToDelete);
@@ -249,7 +277,7 @@ const App: React.FC = () => {
     }
     
     handleCloseDeleteWarehouseModal();
-    setIsManageWarehousesModalOpen(false); // Close manage modal for better UX
+    setIsManageWarehousesModalOpen(false);
   };
 
   const handleSavePlannedItem = (plannedItem: PlannedItem, isEditing: boolean) => {
@@ -267,12 +295,15 @@ const App: React.FC = () => {
   const selectedWarehouse = warehouses.find(w => w.id === selectedWarehouseId);
 
   const filteredItems = useMemo(() => {
+    const lowerSearch = searchTerm.toLowerCase();
     const baseItems = items
       .filter(item => item.warehouseId === selectedWarehouseId)
-      .filter(item =>
-          item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          item.description.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      .filter(item => {
+          const matchesName = item.name.toLowerCase().includes(lowerSearch);
+          const matchesDesc = item.description.toLowerCase().includes(lowerSearch);
+          const matchesCost = item.cost?.toString().includes(searchTerm);
+          return matchesName || matchesDesc || matchesCost;
+      });
     
     if (sortOrder === 'asc') {
         return [...baseItems].sort((a, b) => a.name.localeCompare(b.name));
@@ -284,14 +315,14 @@ const App: React.FC = () => {
   }, [items, selectedWarehouseId, searchTerm, sortOrder]);
   
   const handleExport = () => {
-    if (filteredItems.length > 0 || history.length > 0 || plannedItems.length > 0) {
+    if (items.length > 0 || history.length > 0 || plannedItems.length > 0) {
       setIsExportModalOpen(true);
     }
   };
 
   const handleConfirmExport = (options: ExportOptions) => {
     exportToExcel(
-        filteredItems, 
+        items, // Pasar todos los items para el resumen general
         warehouses,
         history,
         plannedItems,
@@ -312,6 +343,8 @@ const App: React.FC = () => {
       <Header 
         onOpenManageWarehouses={() => setIsManageWarehousesModalOpen(true)}
         onOpenPlannedItems={() => setIsPlannedItemsModalOpen(true)}
+        showInstallButton={!!deferredPrompt}
+        onInstallApp={handleInstallApp}
       />
       <main className="container mx-auto p-4 md:p-8">
         
@@ -331,7 +364,7 @@ const App: React.FC = () => {
                     </h2>
                     <input
                         type="text"
-                        placeholder="Buscar artículos..."
+                        placeholder="Buscar por nombre, desc. o precio..."
                         className="w-full md:w-64 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white/70 dark:bg-gray-700/70 focus:outline-none focus:ring-2 focus:ring-venpro-primary"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
@@ -351,8 +384,8 @@ const App: React.FC = () => {
                         />
                     ) : (
                         <div className="text-center py-16">
-                            <p className="text-gray-500 dark:text-gray-400">No hay artículos en esta bodega.</p>
-                            <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">Puedes agregar un nuevo artículo o cambiar de bodega.</p>
+                            <p className="text-gray-500 dark:text-gray-400">No hay artículos que coincidan con la búsqueda.</p>
+                            <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">Prueba con otros términos o agrega un nuevo artículo.</p>
                         </div>
                     )}
                 </div>
@@ -425,10 +458,8 @@ const App: React.FC = () => {
 
       </main>
       
-      {/* Mobile Bottom Navigation */}
       <BottomNavBar activeView={activeView} onViewChange={setActiveView} />
 
-      {/* Floating Action Buttons */}
       <div className={`fixed right-6 flex flex-col items-center gap-4 z-40 transition-all duration-300 ${activeView === 'inventory' ? 'bottom-24 md:bottom-6' : 'hidden md:flex md:bottom-6'} ${showFabs ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12 pointer-events-none'}`}>
         
         <button

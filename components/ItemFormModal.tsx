@@ -49,7 +49,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ item, warehouses, selecte
         setFormData(prev => ({ ...prev, [name]: value }));
       }
     } else if (name === 'cost') {
-        // Allow numbers and a single decimal point
+        // Permitir números y un solo punto decimal, evitando signos negativos en la entrada
         if (/^\d*\.?\d{0,2}$/.test(value)) {
             setFormData(prev => ({ ...prev, [name]: value }));
         }
@@ -60,25 +60,39 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ item, warehouses, selecte
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+
     if (!formData.name.trim()) {
       setError('El nombre del artículo es obligatorio.');
       return;
     }
+
     const quantity = parseInt(formData.quantity, 10) || 0;
-    const cost = formData.cost ? parseFloat(formData.cost) : undefined;
+    const costValue = formData.cost.trim();
+    let cost: number | undefined = undefined;
 
     if (quantity < 0) {
       setError('La cantidad no puede ser negativa.');
       return;
     }
-    if (cost && cost < 0) {
-        setError('El costo no puede ser negativo.');
-        return;
+
+    if (costValue) {
+        cost = parseFloat(costValue);
+        if (isNaN(cost)) {
+            setError('El costo debe ser un número válido.');
+            return;
+        }
+        if (cost < 0) {
+            setError('El costo no puede ser negativo.');
+            return;
+        }
     }
+
     if (!formData.warehouseId) {
         setError('Debe seleccionar una bodega.');
         return;
     }
+
     onSave({ ...formData, quantity, cost, id: item?.id || '' });
   };
 
@@ -158,12 +172,14 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ item, warehouses, selecte
                     <div className="relative">
                         <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
                         <input
-                            type="text"
+                            type="number"
                             name="cost"
                             id="cost"
                             value={formData.cost}
                             onChange={handleChange}
                             placeholder="0.00"
+                            min="0"
+                            step="0.01"
                             className="w-full pl-7 pr-3 py-2 border border-gray-300/80 dark:border-gray-600/80 rounded-md shadow-sm focus:outline-none focus:ring-venpro-primary focus:border-venpro-primary bg-white/80 dark:bg-gray-700/80"
                         />
                     </div>

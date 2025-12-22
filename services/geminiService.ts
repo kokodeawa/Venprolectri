@@ -1,31 +1,19 @@
 import { GoogleGenAI } from "@google/genai";
 
-// Ensure the API key is handled by the environment as per instructions.
-const API_KEY = process.env.API_KEY;
-
-let ai: GoogleGenAI | null = null;
-
-// Safely initialize the AI client only if the API key exists.
-// This prevents a crash on startup if the key is not set.
-if (API_KEY) {
-  ai = new GoogleGenAI({ apiKey: API_KEY });
-} else {
-  console.warn("Gemini API key not found. AI features will be disabled.");
-}
+// FIX: Initialize GoogleGenAI directly using process.env.API_KEY as per the library guidelines.
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 export const generateDescription = async (itemName: string): Promise<string> => {
-  if (!ai) {
-    return Promise.reject("API key for Gemini is not configured.");
-  }
-  
+  // FIX: Using gemini-3-flash-preview as recommended for basic text tasks.
   const prompt = `Genera una descripción breve y técnica para el siguiente componente de electricidad, adecuada para un sistema de inventario. Sé conciso y profesional. Componente: "${itemName}"`;
 
   try {
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3-flash-preview',
       contents: prompt,
     });
     
+    // FIX: Accessing the text property directly (it is not a method).
     const text = response.text;
     if (text) {
         return text.trim();

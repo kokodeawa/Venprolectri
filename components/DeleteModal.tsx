@@ -8,20 +8,22 @@ interface DeleteModalProps {
 }
 
 const DeleteModal: React.FC<DeleteModalProps> = ({ item, onClose, onConfirm }) => {
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState<string>('1');
   const [error, setError] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (quantity <= 0) {
+    const numQty = parseInt(quantity, 10);
+
+    if (isNaN(numQty) || numQty <= 0) {
       setError('La cantidad a eliminar debe ser mayor que cero.');
       return;
     }
-    if (quantity > item.quantity) {
+    if (numQty > item.quantity) {
       setError(`No se puede eliminar más de la cantidad disponible (${item.quantity}).`);
       return;
     }
-    onConfirm(item, quantity);
+    onConfirm(item, numQty);
   };
 
   const handleDeleteAll = () => {
@@ -61,10 +63,8 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ item, onClose, onConfirm }) =
                 type="number"
                 id="delete-quantity"
                 value={quantity}
-                onChange={(e) => {
-                    const numValue = Math.max(1, Number(e.target.value));
-                    setQuantity(isNaN(numValue) ? 1 : numValue);
-                }}
+                onChange={(e) => setQuantity(e.target.value)}
+                placeholder="0"
                 min="1"
                 max={item.quantity}
                 className="w-full px-3 py-2 border border-gray-300/80 dark:border-gray-600/80 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500 bg-white/80 dark:bg-gray-700/80"

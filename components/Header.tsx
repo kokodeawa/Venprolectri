@@ -1,13 +1,14 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { OptionsIcon } from './icons/OptionsIcon';
 
 interface HeaderProps {
     onOpenManageWarehouses: () => void;
     onOpenPlannedItems: () => void;
+    showInstallButton?: boolean;
+    onInstallApp?: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ onOpenManageWarehouses, onOpenPlannedItems }) => {
+const Header: React.FC<HeaderProps> = ({ onOpenManageWarehouses, onOpenPlannedItems, showInstallButton, onInstallApp }) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -49,6 +50,14 @@ const Header: React.FC<HeaderProps> = ({ onOpenManageWarehouses, onOpenPlannedIt
                 </button>
                 {isMenuOpen && (
                     <div className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-gray-700 rounded-md shadow-lg z-20 border border-gray-200 dark:border-gray-600">
+                        {showInstallButton && (
+                            <button
+                                onClick={() => handleMenuClick(onInstallApp!)}
+                                className="block w-full text-left px-4 py-2 text-sm text-venpro-primary dark:text-venpro-secondary font-bold hover:bg-gray-100 dark:hover:bg-gray-600 border-b border-gray-100 dark:border-gray-600"
+                            >
+                                📥 Descargar/Instalar App
+                            </button>
+                        )}
                         <button
                             onClick={() => handleMenuClick(onOpenPlannedItems)}
                             className="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600"
