@@ -3,11 +3,12 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  // Usar './' es la forma más segura de que Vite genere rutas relativas en el HTML final
+  // Forzar rutas relativas para compatibilidad total con GitHub Pages
   base: './',
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    emptyOutDir: true,
     rollupOptions: {
       output: {
         manualChunks: undefined,
