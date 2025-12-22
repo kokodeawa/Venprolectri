@@ -1,0 +1,5 @@
+{
+  "name": "Venprolectri Inventory Manager",
+  "description": "A web application for managing the inventory of electrical supplies for Venprolectri. Allows adding, editing, and deleting items, and exporting the inventory to an Excel file. Includes an AI-powered feature to auto-generate item descriptions.",
+  "requestFramePermissions": []
+}
