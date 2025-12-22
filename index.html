@@ -49,17 +49,15 @@
 </script>
   <link rel="stylesheet" href="/index.css">
 </head>
-  <body class="bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900">
+  <body class="bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 transition-colors duration-300">
     <div id="root"></div>
     <script type="module" src="./index.tsx"></script>
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js')
-            .then(reg => console.log('SW activo:', reg.scope))
-            .catch(err => {
-              if (!err.message.includes('origin')) console.error('Error SW:', err);
-            });
+            .then(() => console.log('SW activo'))
+            .catch(err => console.warn('SW no disponible:', err));
         });
       }
     </script>
