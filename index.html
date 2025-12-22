@@ -56,15 +56,9 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js')
-            .then(registration => {
-              console.log('SW registrado con éxito:', registration.scope);
-            })
-            .catch(error => {
-              if (error.message.includes('origin')) {
-                console.warn('Registro de SW omitido por restricción de origen (entorno de desarrollo/sandbox).');
-              } else {
-                console.error('Error al registrar el Service Worker:', error);
-              }
+            .then(reg => console.log('SW activo:', reg.scope))
+            .catch(err => {
+              if (!err.message.includes('origin')) console.error('Error SW:', err);
             });
         });
       }
