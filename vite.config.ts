@@ -3,10 +3,15 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  // Al dejar base vacía, Vite genera rutas relativas que funcionan en cualquier subcarpeta de GitHub Pages.
-  base: '',
+  // Usar './' es la forma más segura de que Vite genere rutas relativas en el HTML final
+  base: './',
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
-  }
+    rollupOptions: {
+      output: {
+        manualChunks: undefined,
+      },
+    },
+  },
 });
