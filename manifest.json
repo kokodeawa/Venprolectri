@@ -3,12 +3,12 @@
   "name": "Venprolectri Inventario",
   "icons": [
     {
-      "src": "favicon.svg",
+      "src": "./favicon.svg",
       "type": "image/svg+xml",
       "sizes": "512x512"
     }
   ],
-  "start_url": ".",
+  "start_url": "./",
   "display": "standalone",
   "theme_color": "#072F5F",
   "background_color": "#ffffff"
